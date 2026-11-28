@@ -1,3 +1,6 @@
+# Blur
+ro.surface_flinger.blur_disabled_by_default=true
+
 # eBPF
 ro.bpf.kver_override=5.10.239
 
