@@ -7,10 +7,12 @@
 # Inherit some common Evolution X stuff
 TARGET_BOOT_ANIMATION_RES := 1080
 TARGET_HAS_UDFPS := true
-WITH_GMS := false
+WITH_GMS := true
+TARGET_USES_MINI_GAPPS := true
 PERF_ANIM_OVERRIDE := true
 TARGET_ENABLE_BLUR := false
 TARGET_DISABLE_EPPE := true
+SURFACE_FLINGER_BOOST := true
 $(call inherit-product, vendor/lineage/config/common_full_phone.mk)
 
 # Inherit from RMX1921 device
