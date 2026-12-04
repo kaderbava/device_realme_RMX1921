@@ -7,13 +7,8 @@
 cc_prebuilt_binary {
     name: "RemovePackages",
     overrides: [
-        "GoogleCamera",
-        "CalendarGooglePrebuilt",
-        "Photos",
-        "FilesPrebuilt",
-        "Maps",
-        "PrebuiltGmail",
-        "WallpaperEmojiPrebuilt-foldable-wallpaper",
+        "DevicePolicyPrebuilt-v10572820",
+        "SwitchAccessPrebuilt_1.17.0.877181440",
         "talkback",
     ],
     strip: {
