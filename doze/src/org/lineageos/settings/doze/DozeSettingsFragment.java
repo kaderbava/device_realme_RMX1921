@@ -54,8 +54,10 @@ public class DozeSettingsFragment extends SettingsBasePreferenceFragment impleme
         boolean dozeEnabled = DozeUtils.isDozeEnabled(getActivity());
 
         mSwitchBar = (MainSwitchPreference) findPreference(DozeUtils.DOZE_ENABLE);
-        mSwitchBar.addOnSwitchChangeListener(this);
+        // Set the initial state first, then listen, so the initial setChecked()
+        // does not echo back into onCheckedChanged().
         mSwitchBar.setChecked(dozeEnabled);
+        mSwitchBar.addOnSwitchChangeListener(this);
 
         mAlwaysOnDisplayPreference = (SwitchPreferenceCompat) findPreference(DozeUtils.ALWAYS_ON_DISPLAY);
         mAlwaysOnDisplayPreference.setEnabled(dozeEnabled);
@@ -108,10 +110,18 @@ public class DozeSettingsFragment extends SettingsBasePreferenceFragment impleme
 
     @Override
     public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+        final boolean stored = DozeUtils.isDozeEnabled(getActivity());
+        // MainSwitchPreference re-binds and re-notifies listeners on setChecked();
+        // ignore echoes that do not change the actual setting.
+        if (isChecked == stored) {
+            return;
+        }
+
         DozeUtils.enableDoze(getActivity(), isChecked);
         DozeUtils.checkDozeService(getActivity());
 
-        mSwitchBar.setChecked(isChecked);
+        // Do not call mSwitchBar.setChecked() here: the switch already holds this
+        // state and doing so re-enters this listener.
 
         if (!isChecked) {
             DozeUtils.enableAlwaysOn(getActivity(), false);
