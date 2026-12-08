@@ -7,15 +7,24 @@
 #include "CameraProviderExtension.h"
 
 #include <fstream>
+#include <string>
 
-#define TORCH_BRIGHTNESS "brightness"
-#define TOGGLE_SWITCH "/sys/devices/platform/soc/c440000.qcom,spmi/spmi-0/spmi0-03/c440000.qcom,spmi:qcom,pm660l@3:qcom,leds@d300/leds/led:switch_0/brightness"
+#define LEDS_PATH "/sys/devices/platform/soc/c440000.qcom,spmi/spmi-0/spmi0-03/c440000.qcom,spmi:qcom,pm660l@3:qcom,leds@d300/leds/"
+#define TOGGLE_SWITCH LEDS_PATH "led:switch_0/brightness"
 
-// Rear flash: torch_0 + torch_1 (dual LED), gated by switch_0
-static std::string kTorchLedPaths[] = {
-        "/sys/devices/platform/soc/c440000.qcom,spmi/spmi-0/spmi0-03/c440000.qcom,spmi:qcom,pm660l@3:qcom,leds@d300/leds/led:torch_0",
-        "/sys/devices/platform/soc/c440000.qcom,spmi/spmi-0/spmi0-03/c440000.qcom,spmi:qcom,pm660l@3:qcom,leds@d300/leds/led:torch_1",
+// Rear flash: torch_0 + torch_1 (dual LED), gated by switch_0.
+// brightness on qpnp-flash-v2 is the LED current in mA (HW max 500 per LED).
+static const std::string kTorchNodes[] = {
+        LEDS_PATH "led:torch_0/brightness",
+        LEDS_PATH "led:torch_1/brightness",
 };
+
+// Tune to match stock: cat led:torch_0/brightness while the torch is on.
+static constexpr int32_t kDefaultLevel = 100;
+// Capped below HW max for LED/thermal safety (two LEDs -> 2x this in total).
+static constexpr int32_t kMaxLevel = 255;
+
+static int32_t sCurrentLevel = kDefaultLevel;
 
 template <typename T>
 static void set(const std::string& path, const T& value) {
@@ -23,51 +32,38 @@ static void set(const std::string& path, const T& value) {
     file << value;
 }
 
-template <typename T>
-static T get(const std::string& path, const T& def) {
-    std::ifstream file(path);
-    T result;
-
-    file >> result;
-    return file.fail() ? def : result;
-}
-
 bool supportsTorchStrengthControlExt() {
     return true;
 }
 
-bool supportsSetTorchModeExt() {
-    return false;
-}
-
 int32_t getTorchDefaultStrengthLevelExt() {
-    // brightness on qpnp-flash-v2 is in mA. Tune this to match stock
-    // (cat led:torch_0/brightness while the stock torch is on).
-    return 100;
+    return kDefaultLevel;
 }
 
 int32_t getTorchMaxStrengthLevelExt() {
-    // HW max is 500 mA per LED; cap at 255 for LED/thermal safety.
-    return 255;
+    return kMaxLevel;
 }
 
 int32_t getTorchStrengthLevelExt() {
-    // Both LEDs get the same value, so read one.
-    auto node = kTorchLedPaths[0] + "/" + TORCH_BRIGHTNESS;
-    return get(node, 0);
+    // Don't read sysfs: after the HAL turns the torch off it reads 0.
+    return sCurrentLevel;
 }
 
 void setTorchStrengthLevelExt(int32_t torchStrength, bool enabled) {
-    set(TOGGLE_SWITCH, 0);
-    for (auto& path : kTorchLedPaths) {
-        auto node = path + "/" + TORCH_BRIGHTNESS;
-        set(node, torchStrength);
-    }
-    if (enabled)
-        set(TOGGLE_SWITCH, 255);
-}
+    if (torchStrength > 0) sCurrentLevel = torchStrength;
 
-void setTorchModeExt(bool enabled) {
-    int32_t strength = getTorchDefaultStrengthLevelExt();
-    setTorchStrengthLevelExt(enabled ? strength : 0, enabled);
+    if (!enabled) {
+        // Only drop the switch. Writing the torch nodes while the switch is
+        // off marks them led_on in qpnp-flash-v2, and the next flash shot
+        // would then be fired with the torch current on the same LEDs.
+        set(TOGGLE_SWITCH, 0);
+        return;
+    }
+
+    // The new current is only latched when the switch is (re-)enabled.
+    set(TOGGLE_SWITCH, 0);
+    for (const auto& node : kTorchNodes) {
+        set(node, sCurrentLevel);
+    }
+    set(TOGGLE_SWITCH, 1);
 }
