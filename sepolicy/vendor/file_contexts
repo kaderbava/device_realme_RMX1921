@@ -34,6 +34,7 @@
 
 # Sensors
 /persist/sensors(/.*)?                                                                           u:object_r:sensors_persist_file:s0
+/(vendor|system/vendor)/bin/hw/android\.hardware\.sensors@2\.0-service\.multihal\.RMX1921                      u:object_r:hal_sensors_default_exec:s0
 
 # Oppo Partitions
 /dev/block/platform/soc/1d84000.ufshc/by-name/oppodycnvbk                                        u:object_r:modem_efs_partition_device:s0
