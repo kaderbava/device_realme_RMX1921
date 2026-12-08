@@ -1,5 +1,5 @@
-# Blur
-ro.surface_flinger.blur_disabled_by_default=true
+# App Launch Blur
+ro.launcher.blur.appLaunch=0
 
 # eBPF
 ro.bpf.kver_override=5.10.239
