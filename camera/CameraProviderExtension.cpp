@@ -22,7 +22,7 @@ static const std::string kTorchNodes[] = {
 // Tune to match stock: cat led:torch_0/brightness while the torch is on.
 static constexpr int32_t kDefaultLevel = 100;
 // Capped below HW max for LED/thermal safety (two LEDs -> 2x this in total).
-static constexpr int32_t kMaxLevel = 255;
+static constexpr int32_t kMaxLevel = 200;
 
 static int32_t sCurrentLevel = kDefaultLevel;
 
